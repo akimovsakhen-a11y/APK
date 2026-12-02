@@ -1,1296 +1,269 @@
 <!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0f172a">
-  <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icons/icon-192.png">
-  <title>Учёт финансов — Карты и счета</title>
-  <style>
-    :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --success: #22c55e;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --income: #10b981;
-      --expense: #f43f5e;
-      --radius: 12px;
-      --shadow: 0 4px 20px rgba(0,0,0,0.3);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.5;
-      min-height: 100vh;
-    }
-
-    .container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 20px;
-      padding-top: calc(20px + env(safe-area-inset-top, 0px));
-      padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-    }
-    html { -webkit-tap-highlight-color: transparent; }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 24px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    header h1 {
-      font-size: 1.6rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s;
-      background: var(--primary);
-      color: white;
-    }
-
-    .btn:hover { background: var(--primary-hover); }
-    .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); }
-    .btn-secondary:hover { background: var(--border); }
-    .btn-success { background: var(--success); }
-    .btn-success:hover { background: #16a34a; }
-    .btn-danger { background: var(--danger); }
-    .btn-danger:hover { background: #dc2626; }
-    .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
-    .btn-icon { padding: 8px; }
-
-    /* Summary cards */
-    .summary {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 24px;
-    }
-
-    .summary-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .summary-card .label {
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 6px;
-    }
-
-    .summary-card .value {
-      font-size: 1.8rem;
-      font-weight: 700;
-    }
-
-    .summary-card .value.income { color: var(--income); }
-    .summary-card .value.expense { color: var(--expense); }
-    .summary-card .value.balance { color: var(--primary); }
-
-    .accounts-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin-top: 12px;
-    }
-
-    .account-item {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 12px;
-      background: rgba(255,255,255,0.03);
-      border-radius: 8px;
-      font-size: 0.95rem;
-    }
-
-    .account-item .name { color: var(--muted); }
-    .account-item .amount { font-weight: 600; }
-
-    /* Layout */
-    .main-grid {
-      display: grid;
-      grid-template-columns: 1fr 340px;
-      gap: 24px;
-    }
-
-    @media (max-width: 900px) {
-      .main-grid { grid-template-columns: 1fr; }
-    }
-
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      box-shadow: var(--shadow);
-    }
-
-    .panel h2 {
-      font-size: 1.15rem;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    /* Form */
-    .form-group {
-      margin-bottom: 14px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 0.85rem;
-      color: var(--muted);
-      margin-bottom: 5px;
-    }
-
-    .form-group input,
-    .form-group select,
-    .form-group textarea {
-      width: 100%;
-      padding: 10px 12px;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      color: var(--text);
-      font-size: 0.95rem;
-    }
-
-    .form-group input:focus,
-    .form-group select:focus,
-    .form-group textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-    }
-
-    .form-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    .type-toggle {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 14px;
-    }
-
-    .type-btn {
-      flex: 1;
-      padding: 10px;
-           border: 1px solid var(--border);
-      border-radius: 8px;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-      font-weight: 500;
-      transition: all 0.2s;
-    }
-
-    .type-btn.active.income {
-      background: rgba(16, 185, 129, 0.15);
-      border-color: var(--income);
-      color: var(--income);
-    }
-
-    .type-btn.active.expense {
-      background: rgba(244, 63, 94, 0.15);
-      border-color: var(--expense);
-      color: var(--expense);
-    }
-
-    /* Filters */
-    .filters {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 16px;
-      align-items: flex-end;
-    }
-
-    .filters .form-group {
-      margin-bottom: 0;
-      min-width: 140px;
-    }
-
-    /* Transactions */
-    .transactions-list {
-      max-height: 520px;
-      overflow-y: auto;
-    }
-
-    .day-group {
-      margin-bottom: 20px;
-    }
-
-    .day-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 8px 0;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 8px;
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
-
-    .day-header .day-total {
-      font-size: 0.9rem;
-      color: var(--expense);
-    }
-
-    .transaction {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 12px;
-      border-radius: 8px;
-      margin-bottom: 6px;
-      background: rgba(255,255,255,0.02);
-      transition: background 0.15s;
-    }
-
-    .transaction:hover { background: rgba(255,255,255,0.05); }
-
-    .transaction .left {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .transaction .desc {
-      font-weight: 500;
-    }
-
-    .transaction .meta {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .transaction .amount {
-      font-weight: 700;
-      font-size: 1.05rem;
-    }
-
-    .transaction .amount.income { color: var(--income); }
-    .transaction .amount.expense { color: var(--expense); }
-
-    .transaction .actions {
-      display: flex;
-      gap: 6px;
-      margin-left: 12px;
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--muted);
-    }
-
-    /* Modal */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.7);
-      display: none;
-      justify-content: center;
-      align-items: center;
-      z-index: 1000;
-      padding: 20px;
-    }
-
-    .modal-overlay.open { display: flex; }
-
-    .modal {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 24px;
-      width: 100%;
-      max-width: 440px;
-      max-height: 90vh;
-      overflow-y: auto;
-      box-shadow: var(--shadow);
-    }
-
-    .modal h3 {
-      margin-bottom: 18px;
-      font-size: 1.2rem;
-    }
-
-    .modal-actions {
-      display: flex;
-      gap: 10px;
-      justify-content: flex-end;
-      margin-top: 20px;
-    }
-
-    /* Tabs */
-    .tabs {
-      display: flex;
-      gap: 4px;
-      margin-bottom: 16px;
-      background: var(--bg);
-      padding: 4px;
-      border-radius: 8px;
-    }
-
-    .tab {
-      flex: 1;
-      padding: 8px;
-      text-align: center;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.9rem;
-      color: var(--muted);
-      transition: all 0.2s;
-    }
-
-    .tab.active {
-      background: var(--primary);
-      color: white;
-    }
-
-    /* Toast */
-    .toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 14px 20px;
-      border-radius: 10px;
-      box-shadow: var(--shadow);
-      z-index: 2000;
-      transform: translateY(100px);
-      opacity: 0;
-      transition: all 0.3s;
-      max-width: 320px;
-    }
-
-    .toast.show {
-      transform: translateY(0);
-      opacity: 1;
-    }
-
-    .toast.success { border-left: 4px solid var(--success); }
-    .toast.info { border-left: 4px solid var(--primary); }
-
-    /* Manage lists */
-    .manage-list {
-      list-style: none;
-    }
-
-    .manage-list li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .manage-list li:last-child { border-bottom: none; }
-
-    .badge {
-      display: inline-block;
-      padding: 2px 8px;
-      border-radius: 20px;
-      font-size: 0.75rem;
-      font-weight: 500;
-    }
-
-    .badge.income { background: rgba(16,185,129,0.2); color: var(--income); }
-    .badge.expense { background: rgba(244,63,94,0.2); color: var(--expense); }
-
-    .sms-note {
-      font-size: 0.8rem;
-      color: var(--muted);
-      margin-top: 10px;
-      padding: 10px;
-      background: rgba(59,130,246,0.1);
-      border-radius: 8px;
-      border: 1px solid rgba(59,130,246,0.2);
-    }
-
-    footer {
-      text-align: center;
-      margin-top: 40px;
-      padding: 20px;
-      color: var(--muted);
-      font-size: 0.85rem;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <h1>💰 Учёт финансов</h1>
-      <div class="header-actions">
-        <button class="btn btn-secondary" onclick="openModal('accounts')">Счета</button>
-        <button class="btn btn-secondary" onclick="openModal('categories')">Категории</button>
-        <button class="btn btn-secondary" onclick="exportToExcel()">📥 Excel</button>
-        <button class="btn btn-success" onclick="openModal('transaction')">+ Операция</button>
-      </div>
-    </header>
-
-    <!-- Summary -->
-    <div class="summary">
-      <div class="summary-card">
-        <div class="label">Всего денег</div>
-        <div class="value balance" id="totalBalance">0 ₽</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Потрачено сегодня</div>
-        <div class="value expense" id="todayExpense">0 ₽</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Доход сегодня</div>
-        <div class="value income" id="todayIncome">0 ₽</div>
-      </div>
-      <div class="summary-card">
-        <div class="label">Счета</div>
-        <div class="accounts-list" id="accountsSummary"></div>
-      </div>
-    </div>
-
-    <!-- <!-- Main content -->
-    <div class="main-grid">
-      <!-- Transactions -->
-      <div class="panel">
-        <h2>
-          Операции
-          <span style="font-size:0.85rem;color:var(--muted);font-weight:400" id="txCount"></span>
-        </h2>
-
-        <div class="filters">
-          <div class="form-group">
-            <label>С</label>
-            <input type="date" id="filterFrom">
-          </div>
-          <div class="form-group">
-            <label>По</label>
-            <input type="date" id="filterTo">
-          </div>
-          <div class="form-group">
-            <label>Счёт</label>
-            <select id="filterAccount">
-              <option value="">Все счета</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Категория</label>
-            <select id="filterCategory">
-              <option value="">Все категории</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Тип</label>
-            <select id="filterType">
-              <option value="">Все</option>
-              <option value="expense">Расход</option>
-              <option value="income">Доход</option>
-            </select>
-          </div>
-          <button class="btn btn-secondary btn-sm" onclick="applyFilters()">Фильтр</button>
-          <button class="btn btn-secondary btn-sm" onclick="resetFilters()">Сброс</button>
-        </div>
-
-        <div class="transactions-list" id="transactionsList">
-          <div class="empty-state">Пока нет операций. Добавьте первую!</div>
-        </div>
-      </div>
-
-      <!-- Quick add -->
-      <div class="panel">
-        <h2>Быстрое добавление</h2>
-        <form id="quickForm" onsubmit="addTransaction(event)">
-          <div class="type-toggle">
-            <button type="button" class="type-btn expense active" data-type="expense" onclick="setType(this)">Расход</button>
-            <button type="button" class="type-btn income" data-type="income" onclick="setType(this)">Доход</button>
-          </div>
-
-          <div class="form-group">
-            <label>Сумма</label>
-            <input type="number" id="amount" step="0.01" min="0.01" required placeholder="0.00">
-          </div>
-
-          <div class="form-group">
-            <label>Счёт / Карта</label>
-            <select id="account" required></select>
-          </div>
-
-          <div class="form-group">
-            <label>Категория</label>
-            <select id="category" required></select>
-          </div>
-
-          <div class="form-group">
-            <label>Описание</label>
-            <input type="text" id="description" placeholder="Например: Продукты в Магните">
-          </div>
-
-          <div class="form-group">
-            <label>Дата</label>
-            <input type="date" id="date" required>
-          </div>
-
-          <button type="submit" class="btn" style="width:100%;margin-top:8px">Добавить</button>
-        </form>
-
-        <div class="sms-note">
-          📱 <strong>SMS-уведомления:</strong> В этой версии (полностью в браузере) вместо SMS показываются уведомления браузера. 
-          Для реальных SMS нужен сервер и SMS-шлюз (Twilio, SMS.ru и т.д.).
-        </div>
-      </div>
-    </div>
-
-    <footer>
-      Данные хранятся только в вашем браузере (localStorage). Никуда не отправляются.<br>
-      Экспорт в Excel / CSV доступен в любой момент.
-    </footer>
-  </div>
-
-  <!-- Modal: Transaction (full) -->
-  <div class="modal-overlay" id="modal-transaction">
-    <div class="modal">
-      <h3 id="txModalTitle">Новая операция</h3>
-      <form id="txForm" onsubmit="saveTransaction(event)">
-        <input type="hidden" id="editId">
-        <div class="type-toggle">
-          <button type="button" class="type-btn expense active" data-type="expense" onclick="setTypeModal(this)">Расход</button>
-          <button type="button" class="type-btn income" data-type="income" onclick="setTypeModal(this)">Доход</button>
-        </div>
-        <div class="form-group">
-          <label>Сумма</label>
-          <input type="number" id="m-amount" step="0.01" min="0.01" required>
-        </div>
-        <div class="form-group">
-          <label>Счёт</label>
-          <select id="m-account" required></select>
-        </div>
-        <div class="form-group">
-          <label>Категория</label>
-          <select id="m-category" required></select>
-        </div>
-        <div class="form-group">
-          <label>Описание</label>
-          <input type="text" id="m-description">
-        </div>
-        <div class="form-group">
-          <label>Дата</label>
-          <input type="date" id="m-date" required>
-        </div>
-        <div class="modal-actions">
-          <button type="button" class="btn btn-secondary" onclick="closeModal('transaction')">Отмена</button>
-          <button type="submit" class="btn">Сохранить</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- Modal: Accounts -->
-  <div class="modal-overlay" id="modal-accounts">
-    <div class="modal">
-      <h3>Счета и карты</h3>
-      <ul class="manage-list" id="accountsList"></ul>
-      <hr style="border-color:var(--border);margin:16px 0">
-      <div class="form-group">
-        <label>Название нового счёта</label>
-        <input type="text" id="newAccountName" placeholder="Например: Тинькофф Black">
-      </div>
-      <div class="form-group">
-        <label>Начальный баланс</label>
-        <input type="number" id="newAccountBalance" step="0.01" value="0">
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" onclick="closeModal('accounts')">Закрыть</button>
-        <button type="button" class="btn" onclick="addAccount()">Добавить счёт</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Categories -->
-  <div class="modal-overlay" id="modal-categories">
-    <div class="modal">
-      <h3>Категории</h3>
-      <div class="tabs">
-        <div class="tab active" data-tab="expense" onclick="switchCatTab(this)">Расходы</div>
-        <div class="tab" data-tab="income" onclick="switchCatTab(this)">Доходы</div>
-      </div>
-      <ul class="manage-list" id="categoriesList"></ul>
-      <hr style="border-color:var(--border);margin:16px 0">
-      <div class="form-group">
-        <label>Новая категория</label>
-        <input type="text" id="newCategoryName" placeholder="Название">
-      </div>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-secondary" onclick="closeModal('categories')">Закрыть</button>
-        <button type="button" class="btn" onclick="addCategory()">Добавить</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast -->
-  <div class="toast" id="toast"></div>
-
-  <script>
-    // ==================== DATA ====================
-    const STORAGE_KEY = 'finance_tracker_v1';
-
-    let state = {
-      accounts: [],
-      categories: [],
-      transactions: [],
-      currentType: 'expense',
-      modalType: 'expense',
-      catTab: 'expense',
-      editId: null
-    };
-
-    // Default data
-    const DEFAULT_ACCOUNTS = [
-      { id: 'acc1', name: 'Наличные', balance: 0 },
-      { id: 'acc2', name: 'Основная карта', balance: 0 }
-    ];
-
-    const DEFAULT_CATEGORIES = [
-      { id: 'cat1', name: 'Продукты', type: 'expense' },
-      { id: 'cat2', name: 'Транспорт', type: 'expense' },
-      { id: 'cat3', name: 'Кафе и рестораны', type: 'expense' },
-      { id: 'cat4', name: 'Жильё и коммуналка', type: 'expense' },
-      { id: 'cat5', name: 'Здоровье', type: 'expense' },
-      { id: 'cat6', name: 'Развлечения', type: 'expense' },
-      { id: 'cat7', name: 'Одежда', type: 'expense' },
-      { id: 'cat8', name: 'Прочее', type: 'expense' },
-      { id: 'cat9', name: 'Зарплата', type: 'income' },
-      { id: 'cat10', name: 'Подработка', type: 'income' },
-      { id: 'cat11', name: 'Подарки', type: 'income' },
-      { id: 'cat12', name: 'Прочий доход', type: 'income' }
-    ];
-
-    // ==================== STORAGE ====================
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const data = JSON.parse(raw);
-          state.accounts = data.accounts || DEFAULT_ACCOUNTS;
-          state.categories = data.categories || DEFAULT_CATEGORIES;
-          state.transactions = data.transactions || [];
-        } else {
-          state.accounts = [...DEFAULT_ACCOUNTS];
-          state.categories = [...DEFAULT_CATEGORIES];
-          state.transactions = [];
-          saveState();
-        }
-      } catch (e) {
-        console.error(e);
-        state.accounts = [...DEFAULT_ACCOUNTS];
-        state.categories = [...DEFAULT_CATEGORIES];
-        state.transactions = [];
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({
-        accounts: state.accounts,
-        categories: state.categories,
-        transactions: state.transactions
-      }));
-    }
-
-    // ==================== HELPERS ====================
-    function uid() {
-      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    }
-
-    function formatMoney(n) {
-      return new Intl.NumberFormat('ru-RU', {
-        style: 'currency',
-        currency: 'RUB',
-        maximumFractionDigits: 2
-      }).format(n);
-    }
-
-    function formatDate(dateStr) {
-      const d = new Date(dateStr + 'T00:00:00');
-      return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
-    }
-
-    function todayStr() {
-      return new Date().toISOString().slice(0, 10);
-    }
-
-    function showToast(msg, type = 'info') {
-      const t = document.getElementById('toast');
-      t.textContent = msg;
-      t.className = 'toast ' + type + ' show';
-      setTimeout(() => t.classList.remove('show'), 3000);
-    }
-
-    // Browser notification (instead of real SMS)
-    function notify(title, body) {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(title, { body, icon: '💰' });
-      }
-      showToast(title + ': ' + body, 'success');
-    }
-
-    function requestNotificationPermission() {
-      if ('Notification' in window && Notification.permission === 'default') {
-        Notification.requestPermission();
-      }
-    }
-
-    // ==================== RENDER ====================
-    function renderSummary() {
-      const total = state.accounts.reduce((s, a) => s + a.balance, 0);
-      document.getElementById('totalBalance').textContent = formatMoney(total);
-
-      const today = todayStr();
-      const todayTx = state.transactions.filter(t => t.date === today);
-      const exp = todayTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-      const inc = todayTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-
-      document.getElementById('todayExpense').textContent = formatMoney(exp);
-      document.getElementById('todayIncome').textContent = formatMoney(inc);
-
-      const list = document.getElementById('accountsSummary');
-      list.innerHTML = state.accounts.map(a => `
-        <div class="account-item">
-          <span class="name">${escapeHtml(a.name)}</span>
-          <span class="amount">${formatMoney(a.balance)}</span>
-        </div>
-      `).join('');
-    }
-
-    function renderSelects() {
-      const accOpts = state.accounts.map(a => 
-        `<option value="${a.id}">${escapeHtml(a.name)}</option>`
-      ).join('');
-
-      document.getElementById('account').innerHTML = accOpts;
-      document.getElementById('m-account').innerHTML = accOpts;
-
-      const filterAcc = document.getElementById('filterAccount');
-      filterAcc.innerHTML = '<option value="">Все счета</option>' + accOpts;
-
-      updateCategorySelects();
-    }
-
-    function updateCategorySelects() {
-      const type = state.currentType;
-      const cats = state.categories.filter(c => c.type === type);
-      const opts = cats.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
-      document.getElementById('category').innerHTML = opts || '<option value="">Нет категорий</option>';
-
-      const mType = state.modalType;
-      const mCats = state.categories.filter(c => c.type === mType);
-      document.getElementById('m-category').innerHTML = mCats.map(c => 
-        `<option value="${c.id}">${escapeHtml(c.name)}</option>`
-      ).join('') || '<option value="">Нет категорий</option>';
-
-      const filterCat = document.getElementById('filterCategory');
-      const allCats = state.categories.map(c => 
-        `<option value="${c.id}">${escapeHtml(c.name)} (${c.type === 'income' ? 'доход' : 'расход'})</option>`
-      ).join('');
-      filterCat.innerHTML = '<option value="">Все категории</option>' + allCats;
-    }
-
-    function getFilteredTransactions() {
-      let list = [...state.transactions];
-
-      const from = document.getElementById('filterFrom').value;
-      const to = document.getElementById('filterTo').value;
-      const acc = document.getElementById('filterAccount').value;
-      const cat = document.getElementById('filterCategory').value;
-      const type = document.getElementById('filterType').value;
-
-      if (from) list = list.filter(t => t.date >= from);
-      if (to) list = list.filter(t => t.date <= to);
-      if (acc) list = list.filter(t => t.accountId === acc);
-      if (cat) list = list.filter(t => t.categoryId === cat);
-      if (type) list = list.filter(t => t.type === type);
-
-      // Sort by date desc, then by id desc
-      list.sort((a, b) => {
-        if (a.date !== b.date) return b.date.localeCompare(a.date);
-        return b.id.localeCompare(a.id);
-      });
-
-      return list;
-    }
-
-    function renderTransactions() {
-      const list = getFilteredTransactions();
-      const container = document.getElementById('transactionsList');
-      document.getElementById('txCount').textContent = list.length ? `(${list.length})` : '';
-
-      if (!list.length) {
-        container.innerHTML = '<div class="empty-state">Нет операций по выбранным фильтрам</div>';
-        return;
-      }
-
-      // Group by day
-      const groups = {};
-      list.forEach(t => {
-        if (!groups[t.date]) groups[t.date] = [];
-        groups[t.date].push(t);
-      });
-
-      let html = '';
-      Object.keys(groups).forEach(date => {
-        const dayTx = groups[date];
-        const dayExp = dayTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
-        const dayInc = dayTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
-
-        html += `<div class="day-group">
-          <div class="day-header">
-            <span>${formatDate(date)}</span>
-            <span class="day-total">
-              ${dayExp ? '−' + formatMoney(dayExp) : ''}
-              ${dayInc ? ' +' + formatMoney(dayInc) : ''}
-            </span>
-          </div>`;
-
-        dayTx.forEach(t => {
-          const acc = state.accounts.find(a => a.id === t.accountId);
-          const cat = state.categories.find(c => c.id === t.categoryId);
-          html += `
-            <div class="transaction">
-              <div class="left">
-                <div class="desc">${escapeHtml(t.description || (cat ? cat.name : 'Без описания'))}</div>
-                <div class="meta">${acc ? escapeHtml(acc.name) : '?'} · ${cat ? escapeHtml(cat.name) : '?'}</div>
-              </div>
-              <div style="display:flex;align-items:center">
-                <div class="amount ${t.type}">
-                  ${t.type === 'income' ? '+' : '−'}${formatMoney(t.amount)}
-                </div>
-                <div class="actions">
-                  <button class="btn btn-secondary btn-sm btn-icon" onclick="editTransaction('${t.id}')" title="Изменить">✏️</button>
-                  <button class="btn btn-danger btn-sm btn-icon" onclick="deleteTransaction('${t.id}')" title="Удалить">🗑️</button>
-                </div>
-              </div>
-            </div>`;
-        });
-
-        html += '</div>';
-      });
-
-      container.innerHTML = html;
-    }
-
-    function renderAccountsModal() {
-      const ul = document.getElementById('accountsList');
-      ul.innerHTML = state.accounts.map(a => `
-        <li>
-          <span>${escapeHtml(a.name)} <small style="color:var(--muted)">${formatMoney(a.balance)}</small></span>
-          <button class="btn btn-danger btn-sm" onclick="deleteAccount('${a.id}')">Удалить</button>
-        </li>
-      `).join('') || '<li style="color:var(--muted)">Нет счетов</li>';
-    }
-
-    function renderCategoriesModal() {
-      const type = state.catTab;
-      const list = state.categories.filter(c => c.type === type);
-      const ul = document.getElementById('categoriesList');
-      ul.innerHTML = list.map(c => `
-        <li>
-          <span>${escapeHtml(c.name)} <span class="badge ${c.type}">${c.type === 'income' ? 'доход' : 'расход'}</span></span>
-          <button class="btn btn-danger btn-sm" onclick="deleteCategory('${c.id}')">Удалить</button>
-        </li>
-      `).join('') || '<li style="color:var(--muted)">Нет категорий</li>';
-    }
-
-    function escapeHtml(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    // ==================== ACTIONS ====================
-    function setType(btn) {
-      document.querySelectorAll('#quickForm .type-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.currentType = btn.dataset.type;
-      updateCategorySelects();
-    }
-
-    function setTypeModal(btn) {
-      document.querySelectorAll('#txForm .type-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.modalType = btn.dataset.type;
-      updateCategorySelects();
-    }
-
-    function addTransaction(e) {
-      e.preventDefault();
-      const amount = parseFloat(document.getElementById('amount').value);
-      const accountId = document.getElementById('account').value;
-      const categoryId = document.getElementById('category').value;
-      const description = document.getElementById('description').value.trim();
-      const date = document.getElementById('date').value;
-      const type = state.currentType;
-
-      if (!amount || amount <= 0 || !accountId || !categoryId || !date) {
-        showToast('Заполните все обязательные поля', 'info');
-        return;
-      }
-
-      const tx = {
-        id: uid(),
-        type,
-        amount,
-        accountId,
-        categoryId,
-        description,
-        date,
-        createdAt: new Date().toISOString()
-      };
-
-      // Update balance
-      const acc = state.accounts.find(a => a.id === accountId);
-      if (acc) {
-        acc.balance += (type === 'income' ? amount : -amount);
-      }
-
-      state.transactions.push(tx);
-      saveState();
-      renderAll();
-
-      // Notification
-      const accName = acc ? acc.name : '';
-      const msg = type === 'expense' 
-        ? `Расход ${formatMoney(amount)} (${accName})`
-        : `Доход ${formatMoney(amount)} (${accName})`;
-      notify(type === 'expense' ? 'Новый расход' : 'Новый доход', msg);
-
-      // Reset form
-      document.getElementById('amount').value = '';
-      document.getElementById('description').value = '';
-      document.getElementById('date').value = todayStr();
-    }
-
-    function saveTransaction(e) {
-      e.preventDefault();
-      const id = document.getElementById('editId').value;
-      const amount = parseFloat(document.getElementById('m-amount').value);
-      const accountId = document.getElementById('m-account').value;
-      const categoryId = document.getElementById('m-category').value;
-      const description = document.getElementById('m-description').value.trim();
-      const date = document.getElementById('m-date').value;
-      const type = state.modalType;
-
-      if (!amount || amount <= 0) return;
-
-      if (id) {
-        // Edit existing
-        const tx = state.transactions.find(t => t.id === id);
-        if (!tx) return;
-
-        // Revert old balance
-        const oldAcc = state.accounts.find(a => a.id === tx.accountId);
-        if (oldAcc) {
-          oldAcc.balance -= (tx.type === 'income' ? tx.amount : -tx.amount);
-        }
-
-        // Apply new
-        tx.type = type;
-        tx.amount = amount;
-        tx.accountId = accountId;
-        tx.categoryId = categoryId;
-        tx.description = description;
-        tx.date = date;
-
-        const newAcc = state.accounts.find(a => a.id === accountId);
-        if (newAcc) {
-          newAcc.balance += (type === 'income' ? amount : -amount);
-        }
-      } else {
-        // New
-        const tx = { id: uid(), type, amount, accountId, categoryId, description, date, createdAt: new Date().toISOString() };
-        const acc = state.accounts.find(a => a.id === accountId);
-        if (acc) acc.balance += (type === 'income' ? amount : -amount);
-        state.transactions.push(tx);
-
-        const accName = acc ? acc.name : '';
-        notify(type === 'expense' ? 'Новый расход' : 'Новый доход', 
-               `${type === 'expense' ? 'Расход' : 'Доход'} ${formatMoney(amount)} (${accName})`);
-      }
-
-      saveState();
-      closeModal('transaction');
-      renderAll();
-    }
-
-    function editTransaction(id) {
-      const tx = state.transactions.find(t => t.id === id);
-      if (!tx) return;
-
-      state.editId = id;
-      state.modalType = tx.type;
-
-      document.getElementById('editId').value = id;
-      document.getElementById('txModalTitle').textContent = 'Редактировать операцию';
-      document.getElementById('m-amount').value = tx.amount;
-      document.getElementById('m-description').value = tx.description || '';
-      document.getElementById('m-date').value = tx.date;
-
-      // Set type buttons
-      document.querySelectorAll('#txForm .type-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.type === tx.type);
-      });
-
-      updateCategorySelects();
-      document.getElementById('m-account').value = tx.accountId;
-      document.getElementById('m-category').value = tx.categoryId;
-
-      openModal('transaction');
-    }
-
-    function deleteTransaction(id) {
-      if (!confirm('Удалить эту операцию?')) return;
-      const tx = state.transactions.find(t => t.id === id);
-      if (!tx) return;
-
-      // Revert balance
-      const acc = state.accounts.find(a => a.id === tx.accountId);
-      if (acc) {
-        acc.balance -= (tx.type === 'income' ? tx.amount : -tx.amount);
-      }
-
-      state.transactions = state.transactions.filter(t => t.id !== id);
-      saveState();
-      renderAll();
-      showToast('Операция удалена');
-    }
-
-    function addAccount() {
-      const name = document.getElementById('newAccountName').value.trim();
-      const balance = parseFloat(document.getElementById('newAccountBalance').value) || 0;
-      if (!name) {
-        showToast('Введите название счёта');
-        return;
-      }
-      state.accounts.push({ id: uid(), name, balance });
-      document.getElementById('newAccountName').value = '';
-      document.getElementById('newAccountBalance').value = '0';
-      saveState();
-      renderAccountsModal();
-      renderSelects();
-      renderSummary();
-      showToast('Счёт добавлен');
-    }
-
-    function deleteAccount(id) {
-      const hasTx = state.transactions.some(t => t.accountId === id);
-      if (hasTx) {
-        if (!confirm('На этом счёте есть операции. Удалить счёт и все связанные операции?')) return;
-        state.transactions = state.transactions.filter(t => t.accountId !== id);
-      } else if (!confirm('Удалить счёт?')) return;
-
-      state.accounts = state.accounts.filter(a => a.id !== id);
-      saveState();
-      renderAccountsModal();
-      renderSelects();
-      renderAll();
-    }
-
-    function switchCatTab(el) {
-      document.querySelectorAll('#modal-categories .tab').forEach(t => t.classList.remove('active'));
-      el.classList.add('active');
-      state.catTab = el.dataset.tab;
-      renderCategoriesModal();
-    }
-
-    function addCategory() {
-      const name = document.getElementById('newCategoryName').value.trim();
-      if (!name) {
-        showToast('Введите название категории');
-        return;
-      }
-      state.categories.push({ id: uid(), name, type: state.catTab });
-      document.getElementById('newCategoryName').value = '';
-      saveState();
-      renderCategoriesModal();
-      updateCategorySelects();
-      showToast('Категория добавлена');
-    }
-
-    function deleteCategory(id) {
-      const hasTx = state.transactions.some(t => t.categoryId === id);
-      if (hasTx && !confirm('Есть операции с этой категорией. Всё равно удалить?')) return;
-      state.categories = state.categories.filter(c => c.id !== id);
-      saveState();
-      renderCategoriesModal();
-      updateCategorySelects();
-    }
-
-    function applyFilters() {
-      renderTransactions();
-    }
-
-    function resetFilters() {
-      document.getElementById('filterFrom').value = '';
-      document.getElementById('filterTo').value = '';
-      document.getElementById('filterAccount').value = '';
-      document.getElementById('filterCategory').value = '';
-      document.getElementById('filterType').value = '';
-      renderTransactions();
-    }
-
-    // ==================== EXPORT ====================
-    async function exportToExcel() {
-      const list = getFilteredTransactions();
-      if (!list.length) {
-        showToast('Нет данных для экспорта');
-        return;
-      }
-
-      // CSV with BOM for Excel
-      const headers = ['Дата', 'Тип', 'Сумма', 'Счёт', 'Категория', 'Описание'];
-      const rows = list.map(t => {
-        const acc = state.accounts.find(a => a.id === t.accountId);
-        const cat = state.categories.find(c => c.id === t.categoryId);
-        return [
-          t.date,
-          t.type === 'income' ? 'Доход' : 'Расход',
-          t.amount.toFixed(2).replace('.', ','),
-          acc ? acc.name : '',
-          cat ? cat.name : '',
-          t.description || ''
-        ].map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(';');
-      });
-
-      const csv = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n');
-      const fileName = `finansy_${todayStr()}.csv`;
-      const cap = window.Capacitor;
-      if (cap && cap.isNativePlatform && cap.isNativePlatform()) {
-        // Android-приложение: сохраняем файл и открываем меню «Поделиться»
-        try {
-          const { Filesystem, Share } = cap.Plugins;
-          const saved = await Filesystem.writeFile({
-            path: fileName, data: csv, directory: 'CACHE', encoding: 'utf8'
-          });
-          await Share.share({ title: fileName, url: saved.uri, dialogTitle: 'Экспорт операций' });
-        } catch (e) {
-          showToast('Не удалось экспортировать файл', 'error');
-        }
-        return;
-      }
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = fileName;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('Файл скачан (откройте в Excel)', 'success');
-    }
-
-    // ==================== MODALS ====================
-    function openModal(name) {
-      if (name === 'transaction') {
-        if (!state.editId) {
-          document.getElementById('editId').value = '';
-          document.getElementById('txModalTitle').textContent = 'Новая операция';
-          document.getElementById('m-amount').value = '';
-          document.getElementById('m-description').value = '';
-          document.getElementById('m-date').value = todayStr();
-          state.modalType = 'expense';
-          document.querySelectorAll('#txForm .type-btn').forEach(b => {
-            b.classList.toggle('active', b.dataset.type === 'expense');
-          });
-          updateCategorySelects();
-        }
-      }
-      if (name === 'accounts') renderAccountsModal();
-      if (name === 'categories') {
-        state.catTab = 'expense';
-        document.querySelectorAll('#modal-categories .tab').forEach(t => {
-          t.classList.toggle('active', t.dataset.tab === 'expense');
-        });
-        renderCategoriesModal();
-      }
-      document.getElementById('modal-' + name).classList.add('open');
-    }
-
-    function closeModal(name) {
-      document.getElementById('modal-' + name).classList.remove('open');
-      state.editId = null;
-    }
-
-    // Close on overlay click
-    document.querySelectorAll('.modal-overlay').forEach(el => {
-      el.addEventListener('click', e => {
-        if (e.target === el) el.classList.remove('open');
-      });
-    });
-
-    // ==================== INIT ====================
-    function renderAll() {
-      renderSummary();
-      renderSelects();
-      renderTransactions();
-    }
-
-    function init() {
-      loadState();
-      document.getElementById('date').value = todayStr();
-      document.getElementById('m-date').value = todayStr();
-      renderAll();
-      requestNotificationPermission();
-    }
-
-    init();
-
-    // PWA: офлайн-кэш (только в браузере, в APK не нужен)
-    if ('serviceWorker' in navigator && !(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-  </script>
-</body>
-</html>
+<html lang="ru"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a"><link rel="manifest" href="manifest.webmanifest">
+<title>Учёт финансов</title>
+<style>
+.t-dark{--bg:#0f172a;--cd:#1e293b;--bd:#334155;--tx:#f1f5f9;--mu:#94a3b8;--pr:#3b82f6;--ok:#22c55e;--bad:#ef4444;--nav:#1e293b;--r:14px}
+.t-light{--bg:#f1f5f9;--cd:#fff;--bd:#e2e8f0;--tx:#0f172a;--mu:#64748b;--pr:#6366f1;--ok:#16a34a;--bad:#dc2626;--nav:#fff;--r:18px}
+.t-neon{--bg:#0b0b14;--cd:#16162a;--bd:#2a2a47;--tx:#f5f3ff;--mu:#a1a1c5;--pr:#a855f7;--ok:#34d399;--bad:#fb7185;--nav:#16162a;--r:16px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh}
+.mu{color:var(--mu)}.sm{font-size:.8rem}.pos{color:var(--ok)}.neg{color:var(--bad)}
+#auth,#lock,#app{display:none}
+#auth,#lock{min-height:100vh;align-items:center;justify-content:center;padding:20px}
+.box{width:100%;max-width:380px;background:var(--cd);border:1px solid var(--bd);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:12px;text-align:center}
+input,select{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:1rem}
+.btn{padding:13px;border:0;border-radius:12px;background:var(--pr);color:#fff;font-size:1rem;font-weight:600}
+.btn.sm{padding:8px 12px;font-size:.8rem}.btn.bad{background:var(--bad)}.btn.alt{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.seg{display:flex;background:var(--bg);border-radius:12px;padding:4px}
+.seg button{flex:1;padding:10px;border:0;border-radius:9px;background:none;color:var(--mu);font-size:.95rem}.seg .on{background:var(--pr);color:#fff}
+.err{color:var(--bad);font-size:.85rem;min-height:1.1em}
+.lnk{background:none;border:0;color:var(--pr);font-size:.9rem;padding:8px}
+.av{width:64px;height:64px;border-radius:50%;background:var(--pr);color:#fff;display:flex;align-items:center;justify-content:center;font-size:1.6rem;font-weight:700;margin:0 auto}
+#dots{display:flex;gap:14px;justify-content:center;padding:6px}
+#dots i{width:14px;height:14px;border-radius:50%;border:2px solid var(--pr)}#dots i.f{background:var(--pr)}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#pad button{padding:16px 0;border-radius:16px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:1.4rem}#pad button:active{background:var(--pr)}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top));background:var(--bg);border-bottom:1px solid var(--bd)}
+header h1{font-size:1.25rem}
+#mb{background:var(--cd);border:1px solid var(--bd);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:1.2rem}
+main{padding:16px 16px 110px;max-width:720px;margin:auto}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--nav);border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:6}
+nav button{flex:1;background:none;border:0;color:var(--mu);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;padding:6px 0;border-radius:14px}
+nav button span{font-size:1.3rem}nav button.on{color:var(--pr);background:rgba(128,128,128,.18);background:color-mix(in srgb,var(--pr) 15%,transparent)}
+.card{background:var(--cd);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:12px}
+.grid .card{margin:0}.grid b{font-size:1.35rem;display:block}
+.li{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--bd)}.li:last-child{border:0}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mu)}.dot.on{background:var(--ok)}
+.badge{font-size:.7rem;padding:2px 8px;border-radius:99px;background:var(--bd)}.badge.bad{background:var(--bad);color:#fff}
+.note{font-size:.8rem;color:var(--mu);border:1px dashed var(--bd);border-radius:12px;padding:10px;margin-bottom:12px}
+#ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:8}
+#menu{display:none;position:fixed;z-index:9;background:var(--cd);border:1px solid var(--bd);padding:12px}
+#menu.open,#ov.open{display:block}
+#menu button{display:block;width:100%;text-align:left;background:none;border:0;color:var(--tx);padding:14px 10px;font-size:1rem;border-radius:10px}
+#menu .who{padding:10px;border-bottom:1px solid var(--bd);margin-bottom:6px}
+#menu{overflow-y:auto;max-height:100vh}
+#tb{order:2;margin-left:auto;background:var(--cd);border:1px solid var(--bd);color:var(--tx);width:40px;height:40px;border-radius:12px;font-size:1.1rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.chip{padding:9px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:.85rem}.chip.on{background:var(--pr);border-color:var(--pr);color:#fff}
+#menu .chip{display:inline-block;width:auto;padding:9px 12px;border:1px solid var(--bd);border-radius:99px;font-size:.85rem}#menu .chip.on{background:var(--pr);color:#fff}
+#menu hr{border:0;border-top:1px solid var(--bd);margin:8px 0}#menu .mt{padding:8px 10px 0}
+.bar{height:8px;border-radius:99px;background:var(--bd);margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--pr);border-radius:99px}
+.t-light header{background:var(--cd)}.t-light .box,.t-light .card{box-shadow:0 2px 12px rgba(15,23,42,.06)}
+.t-neon{background:radial-gradient(circle at 80% -10%,#2b1458 0,var(--bg) 45%) fixed}
+.t-neon header{background:rgba(11,11,20,.7);backdrop-filter:blur(10px)}
+.t-neon h1{background:linear-gradient(90deg,#c084fc,#818cf8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.t-neon .btn,.t-neon .seg .on,.t-neon .av,.t-neon .chip.on,.t-neon #menu .chip.on,.t-neon .bar i{background:linear-gradient(135deg,#a855f7,#6366f1)}
+.t-neon nav{background:rgba(22,22,42,.92);backdrop-filter:blur(12px)}
+.t-neon nav button.on{color:#fff;background:linear-gradient(135deg,#a855f7,#6366f1)}
+.t-neon .card{background:linear-gradient(160deg,#1b1b36,#13132a)}
+#md{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;align-items:flex-end;justify-content:center}#md.open{display:flex}
+.sheet{width:100%;max-width:520px;background:var(--cd);border:1px solid var(--bd);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.sheet label{margin-top:4px}.sheet .row .btn{flex:1}
+.fab{display:none;position:fixed;right:18px;bottom:calc(86px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;border:0;background:var(--pr);color:#fff;font-size:1.9rem;z-index:7;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.t-neon .fab{background:linear-gradient(135deg,#a855f7,#6366f1)}
+.li[data-a]{cursor:pointer}
+.v3 #mb{order:3}
+.v3 #menu{left:0;right:0;bottom:0;max-height:85vh;border-radius:22px 22px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+
+</style></head><body class="v3">
+<div id="auth"><div class="box">
+ <h1>💰 Учёт финансов</h1><p class="mu">Войдите или создайте аккаунт</p>
+ <div class="seg"><button class="on" data-m="in">Вход</button><button data-m="up">Регистрация</button></div>
+ <input id="l" placeholder="Логин" autocomplete="username" autocapitalize="none">
+ <input id="p" type="password" placeholder="Пароль" autocomplete="current-password">
+ <input id="n" type="password" inputmode="numeric" maxlength="4" placeholder="Придумайте PIN (4 цифры)">
+ <div id="hint" class="mu sm">Первый аккаунт на этом устройстве автоматически становится администратором.</div>
+ <div id="err" class="err"></div><button class="btn" id="go">Войти</button>
+</div></div>
+<div id="lock"><div class="box">
+ <div class="av" id="lu"></div><h2 id="lh"></h2><p class="mu">Введите PIN-код</p>
+ <div id="dots"></div><div id="pad"></div><div id="lerr" class="err"></div>
+ <button class="lnk" id="other">Войти под другим аккаунтом</button>
+</div></div>
+<div id="app">
+ <header><button id="mb"></button><h1 id="ttl"></h1><button id="tb" title="Сменить тему"></button></header>
+ <main id="mn"></main><nav id="nv"></nav>
+ <div id="ov"></div><div id="menu"></div><button class="fab" id="fab" data-a="addTx">＋</button><div id="md"><div class="sheet" id="sh"></div></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const K='ft_users_v1',S='ft_session_v1',enc=new TextEncoder(),V=document.body.className;
+const b64=u=>btoa(String.fromCharCode(...u)),unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=()=>b64(crypto.getRandomValues(new Uint8Array(16))),newId=()=>crypto.randomUUID?crypto.randomUUID():rnd().replace(/\W/g,'')+Date.now().toString(36);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fd=t=>new Date(t).toLocaleString('ru',{dateStyle:'short',timeStyle:'short'});
+const SK=(()=>{const P=[];for(let n=2;P.length<64;n++)if(P.every(p=>n%p))P.push(n);const f=x=>Math.floor((x-Math.floor(x))*4294967296)|0;return{K:P.map(p=>f(Math.cbrt(p))),H:P.slice(0,8).map(p=>f(Math.sqrt(p)))}})();
+function sha256(d){let H=SK.H.slice();const l=d.length,n=((l+9+63)>>6)<<6,b=new Uint8Array(n);b.set(d);b[l]=128;const v=new DataView(b.buffer);v.setUint32(n-4,l*8);
+ const w=new Int32Array(64),R=(x,k)=>x>>>k|x<<32-k;
+ for(let o=0;o<n;o+=64){for(let i=0;i<16;i++)w[i]=v.getInt32(o+i*4);
+  for(let i=16;i<64;i++){const x=w[i-15],y=w[i-2];w[i]=w[i-16]+(R(x,7)^R(x,18)^x>>>3)+w[i-7]+(R(y,17)^R(y,19)^y>>>10)|0}
+  let[A,B,C,D,E,F,G,I]=H;
+  for(let i=0;i<64;i++){const t=I+(R(E,6)^R(E,11)^R(E,25))+((E&F)^(~E&G))+SK.K[i]+w[i]|0,u=(R(A,2)^R(A,13)^R(A,22))+((A&B)^(A&C)^(B&C))|0;I=G;G=F;F=E;E=D+t|0;D=C;C=B;B=A;A=t+u|0}
+  H=H.map((x,i)=>x+[A,B,C,D,E,F,G,I][i]|0)}
+ const out=new Uint8Array(32),o2=new DataView(out.buffer);H.forEach((x,i)=>o2.setInt32(i*4,x));return out}
+/* 'p' — PBKDF2 (WebCrypto), 'j' — запасной вариант без WebCrypto (файл открыт не из APK / старый WebView) */
+async function hash(x,salt,al){const sb=unb(salt);
+ if(al=='p'){if(!(window.crypto&&crypto.subtle))throw Error('для этого аккаунта нужен защищённый режим — откройте установленное приложение');
+  const k=await crypto.subtle.importKey('raw',enc.encode(x),'PBKDF2',false,['deriveBits']);
+  return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:sb,iterations:100000,hash:'SHA-256'},k,256)))}
+ const xb=enc.encode(x);let h=new Uint8Array([...xb,...sb]);for(let i=0;i<10000;i++)h=sha256(new Uint8Array([...h,...sb,...xb]));return b64(h)}
+const pickAl=()=>window.crypto&&crypto.subtle?'p':'j';
+/* ===== ХРАНИЛИЩЕ ПОЛЬЗОВАТЕЛЕЙ =====
+   Сейчас: localStorage — данные только на этом телефоне (локальный режим).
+   Для настоящего онлайн-режима all()/save() заменяются запросами к серверу (Firebase / Supabase). */
+const Store={MODE:'local',
+ async all(){try{return JSON.parse(localStorage.getItem(K))||[]}catch{return[]}},
+ async save(a){localStorage.setItem(K,JSON.stringify(a))}};
+const sid=()=>{try{return JSON.parse(localStorage.getItem(S)).id}catch{return null}};
+let me=null,tab='home',mode='in',pin='';
+const TH={auto:'🌓 Авто',dark:'🌙 Тёмная',light:'☀️ Светлая',neon:'💜 Неон'};
+let theme=localStorage.getItem('ft_theme');if(!TH[theme])theme={v1:'dark',v2:'light',v3:'neon'}[V];
+const eff=()=>theme=='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):theme;
+function paint(){document.body.classList.remove('t-dark','t-light','t-neon');document.body.classList.add('t-'+eff());
+ document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.body).getPropertyValue('--bg').trim();$('#tb').textContent=eff()=='light'?'🌙':'☀️'}
+const chips=()=>Object.entries(TH).map(([k,v])=>`<button class="chip ${theme==k?'on':''}" data-a="setTheme" data-id="${k}">${v}</button>`).join('');
+$('#tb').onclick=()=>act.setTheme(eff()=='light'?'dark':'light');
+matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>theme=='auto'&&paint());
+const show=id=>['auth','lock','app'].forEach(x=>$('#'+x).style.display=x==id?(x=='app'?'block':'flex'):'none');
+const err=m=>{$('#err').textContent=m};
+/* ---------- вход / регистрация ---------- */
+$$('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('.seg button').forEach(x=>x.classList.toggle('on',x==b));
+ $('#n').style.display=$('#hint').style.display=mode=='up'?'block':'none';$('#go').textContent=mode=='up'?'Создать аккаунт':'Войти';err('')});
+$('#n').style.display=$('#hint').style.display='none';
+$('#go').onclick=async()=>{
+ const l=$('#l').value.trim(),p=$('#p').value,n=$('#n').value;err('');
+ try{const a=await Store.all();
+  if(mode=='up'){
+   if(!/^[\w.\-а-яё]{3,20}$/i.test(l))return err('Логин: 3–20 символов (буквы, цифры, . _ -)');
+   if(p.length<6)return err('Пароль — минимум 6 символов');
+   if(!/^\d{4}$/.test(n))return err('PIN — ровно 4 цифры');
+   if(a.some(u=>u.login.toLowerCase()==l.toLowerCase()))return err('Такой логин уже занят');
+   const ps=rnd(),pins=rnd(),t=Date.now(),al=pickAl();
+   const u={id:newId(),al,login:l,role:a.length?'user':'admin',blocked:false,created:t,lastLogin:t,lastSeen:t,fails:0,ps,ph:await hash(p,ps,al),pins,pinh:await hash(n,pins,al)};
+   a.push(u);await Store.save(a);enter(u);
+  }else{
+   const u=a.find(x=>x.login.toLowerCase()==l.toLowerCase());
+   if(!u||await hash(p,u.ps,u.al||'p')!=u.ph)return err('Неверный логин или пароль');
+   if(u.blocked)return err('Аккаунт заблокирован администратором');
+   u.lastLogin=u.lastSeen=Date.now();u.fails=0;await Store.save(a);enter(u);
+  }}catch(e){err('Ошибка: '+e.message)}};
+function enter(u){me=u;localStorage.setItem(S,JSON.stringify({id:u.id}));$('#p').value=$('#n').value='';tab='home';openApp()}
+function logout(m){localStorage.removeItem(S);me=null;show('auth');err(m||'')}
+/* ---------- экран PIN (при каждом входе) ---------- */
+const dots=()=>$('#dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<pin.length?'f':''}"></i>`).join('');
+$('#pad').innerHTML=['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-k="${k}">${k}</button>`:'<span></span>').join('');
+$('#pad').onclick=async e=>{const k=e.target.dataset.k;if(!k)return;
+ if(k=='⌫')pin=pin.slice(0,-1);else if(pin.length<4)pin+=k;dots();
+ if(pin.length==4){const v=pin;await checkPin(v);pin='';dots()}};
+$('#other').onclick=()=>logout();
+async function lockScreen(){const a=await Store.all(),u=a.find(x=>x.id==sid());
+ if(!u)return logout();pin='';dots();$('#lerr').textContent='';$('#lu').textContent=u.login[0].toUpperCase();$('#lh').textContent=u.login;show('lock')}
+async function checkPin(v){const a=await Store.all(),u=a.find(x=>x.id==sid());if(!u)return logout();
+ if(u.blocked)return logout('Аккаунт заблокирован администратором');
+ if(await hash(v,u.pins,u.al||'p')==u.pinh){u.fails=0;u.lastSeen=Date.now();await Store.save(a);me=u;return openApp()}
+ u.fails=(u.fails||0)+1;const left=5-u.fails;if(left<=0)u.fails=0;await Store.save(a);
+ if(left<=0)return logout('Слишком много попыток — войдите заново');
+ $('#lerr').textContent='Неверный PIN. Осталось попыток: '+left}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&me){me=null;closeMenu();lockScreen()}});
+/* ---------- приложение ---------- */
+const TABS=[['home','🏠','Главная'],['ops','🧾','Операции'],['acc','💳','Счета'],['me','👤','Профиль']],
+ TITLES={home:'Главная',ops:'Операции',acc:'Счета',me:'Профиль',adm:'Админ-панель',cat:'Категории',rep:'Отчёты',set:'Настройки'};
+/* ---------- данные пользователя (у каждого свои) ---------- */
+const uid=()=>Math.random().toString(36).slice(2,9),DK=()=>'ft_data_'+me.id;let D=null,fl='all',FS=null;
+const SEED=()=>({acc:[{id:uid(),n:'Карта',i:'💳',b:0},{id:uid(),n:'Наличные',i:'💵',b:0}],
+ cat:[['Продукты','🛒','e'],['Транспорт','🚌','e'],['Кафе','☕','e'],['Жильё','🏠','e'],['Здоровье','💊','e'],['Зарплата','💼','i'],['Подарки','🎁','i']].map(c=>({id:uid(),n:c[0],i:c[1],t:c[2]})),tx:[]});
+const save=()=>localStorage.setItem(DK(),JSON.stringify(D));
+const load=()=>{try{D=JSON.parse(localStorage.getItem(DK()))}catch{D=null}if(!D){D=SEED();save()}};
+const money=n=>(n<0?'−':'')+Math.abs(n).toLocaleString('ru',{maximumFractionDigits:2})+' ₽';
+const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10),mon=()=>today().slice(0,7);
+const accBal=a=>D.tx.reduce((s,t)=>t.a==a.id?s+(t.t=='i'?t.m:-t.m):s,a.b),srt=()=>D.tx.slice().reverse().sort((x,y)=>y.d.localeCompare(x.d));
+const sum=(l,t)=>l.filter(x=>x.t==t).reduce((s,x)=>s+x.m,0);
+const txRow=t=>{const c=D.cat.find(x=>x.id==t.c),a=D.acc.find(x=>x.id==t.a);return `<div class="li" data-a="tx" data-id="${t.id}"><span>${c?c.i:'❔'} ${esc(c?c.n:'Без категории')}<div class="mu sm">${t.d} · ${esc(a?a.n:'—')}${t.n?' · '+esc(t.n):''}</div></span><b class="${t.t=='i'?'pos':'neg'}">${t.t=='i'?'+':'−'}${money(t.m)}</b></div>`};
+const empty=t=>`<p class="mu sm" style="margin-top:8px">${t}</p>`;
+const fv=k=>$('#f_'+k).value,closeMd=()=>$('#md').classList.remove('open');
+function form(title,fl_,ok,del){FS={ok,del};
+ $('#sh').innerHTML=`<b style="font-size:1.1rem">${title}</b>`+fl_.map(f=>`<label class="mu sm">${f.l}</label>`+(f.o?`<select id="f_${f.k}">${f.o.map(o=>`<option value="${o[0]}" ${o[0]==f.v?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`:`<input id="f_${f.k}" type="${f.y||'text'}" value="${esc(f.v??'')}" ${f.y=='number'?'inputmode="decimal" step="0.01"':''}>`)).join('')+
+ `<div id="fe" class="err"></div><div class="row"><button class="btn" data-a="fsave">Сохранить</button>${del?'<button class="btn bad" data-a="fdel">Удалить</button>':''}<button class="btn alt" data-a="fclose">Отмена</button></div>`;$('#md').classList.add('open')}
+const catOpts=t=>D.cat.filter(c=>c.t==t).map(c=>`<option value="${c.id}">${c.i} ${esc(c.n)}</option>`).join('');
+function txForm(id){if(!D.acc.length)return alert('Сначала добавьте счёт');const t=D.tx.find(x=>x.id==id)||{t:'e',d:today(),m:'',a:D.acc[0].id,c:'',n:''};
+ form(id?'Операция':'Новая операция',[{k:'t',l:'Тип',v:t.t,o:[['e','Расход'],['i','Доход']]},{k:'m',l:'Сумма, ₽',y:'number',v:t.m},{k:'a',l:'Счёт',v:t.a,o:D.acc.map(a=>[a.id,a.i+' '+a.n])},
+ {k:'c',l:'Категория',v:t.c,o:D.cat.filter(c=>c.t==t.t).map(c=>[c.id,c.i+' '+c.n])},{k:'d',l:'Дата',y:'date',v:t.d},{k:'n',l:'Заметка',v:t.n}],
+ ()=>{const m=parseFloat(fv('m').replace(',','.'));if(!(m>0))return'Введите сумму больше нуля';const o={t:fv('t'),m,a:fv('a'),c:fv('c'),d:fv('d')||today(),n:fv('n').trim()};id?Object.assign(t,o):D.tx.push({id:uid(),...o})},
+ id&&(()=>{D.tx=D.tx.filter(x=>x.id!=id)}))}
+function accForm(id){const a=D.acc.find(x=>x.id==id)||{n:'',i:'💳',b:0};
+ form(id?'Счёт':'Новый счёт',[{k:'n',l:'Название',v:a.n},{k:'i',l:'Значок (эмодзи)',v:a.i},{k:'b',l:'Начальный остаток, ₽',y:'number',v:a.b}],
+ ()=>{const n=fv('n').trim();if(!n)return'Введите название';const o={n,i:fv('i')||'💳',b:parseFloat(fv('b').replace(',','.'))||0};id?Object.assign(a,o):D.acc.push({id:uid(),...o})},
+ id&&(()=>{if(D.tx.some(t=>t.a==id)&&!confirm('Вместе со счётом удалятся его операции. Продолжить?'))return;D.acc=D.acc.filter(x=>x.id!=id);D.tx=D.tx.filter(t=>t.a!=id)}))}
+function catForm(id){const c=D.cat.find(x=>x.id==id)||{n:'',i:'🏷️',t:'e'};
+ form(id?'Категория':'Новая категория',[{k:'n',l:'Название',v:c.n},{k:'i',l:'Значок (эмодзи)',v:c.i},{k:'t',l:'Тип',v:c.t,o:[['e','Расход'],['i','Доход']]}],
+ ()=>{const n=fv('n').trim();if(!n)return'Введите название';const o={n,i:fv('i')||'🏷️',t:fv('t')};id?Object.assign(c,o):D.cat.push({id:uid(),...o})},
+ id&&(()=>{D.cat=D.cat.filter(x=>x.id!=id)}))}
+async function exportCsv(){const q=['Дата','Тип','Сумма','Счёт','Категория','Заметка'],nm=(l,i)=>(l.find(x=>x.id==i)||{}).n||'';
+ const rows=[q,...srt().map(t=>[t.d,t.t=='i'?'Доход':'Расход',String(t.m).replace('.',','),nm(D.acc,t.a),nm(D.cat,t.c),t.n])];
+ const csv='\uFEFF'+rows.map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(';')).join('\n'),name=`finansy_${today()}.csv`,cap=window.Capacitor;
+ if(cap&&cap.isNativePlatform&&cap.isNativePlatform()){try{const{Filesystem,Share}=cap.Plugins;const f=await Filesystem.writeFile({path:name,data:csv,directory:'CACHE',encoding:'utf8'});await Share.share({title:name,url:f.uri})}catch{alert('Не удалось экспортировать файл')}return}
+ const u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download=name;l.click();URL.revokeObjectURL(u)}
+function openApp(){load();const adm=me.role=='admin';
+ $('#nv').innerHTML=[...TABS,...(adm?[['adm','🛡️','Админ']]:[])].map(x=>`<button data-t="${x[0]}"><span>${x[1]}</span>${x[2]}</button>`).join('');
+ $('#menu').innerHTML=`<div class="who"><b>${esc(me.login)}</b><div class="mu sm">${adm?'Администратор':'Пользователь'}</div></div>
+  <button data-t="me">👤 Профиль</button><button data-t="cat">🏷️ Категории</button><button data-t="rep">📊 Отчёты</button><button data-t="set">⚙️ Настройки</button>${adm?'<button data-t="adm">🛡️ Админ-панель</button>':''}
+  <hr><div class="mt mu sm">Тема оформления</div><div class="chips" style="padding:0 10px 8px">${chips()}</div><hr>
+  <button data-a="lock">🔒 Заблокировать</button><button data-a="out">🚪 Выйти</button>`;
+ $('#mb').textContent=V=='v1'?'☰':V=='v2'?me.login[0].toUpperCase():'⋯';show('app');render()}
+async function render(){if(!me)return;$('#ttl').textContent=TITLES[tab];
+ $$('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));const m=$('#mn');$('#fab').style.display=['home','ops'].includes(tab)?'block':'none';
+ if(tab=='home'){const mm=D.tx.filter(t=>t.d.startsWith(mon()));
+  m.innerHTML=`<div class="grid"><div class="card"><div class="mu sm">Баланс</div><b>${money(D.acc.reduce((q,x)=>q+accBal(x),0))}</b></div><div class="card"><div class="mu sm">Доходы за месяц</div><b class="pos">${money(sum(mm,'i'))}</b></div><div class="card"><div class="mu sm">Расходы за месяц</div><b class="neg">${money(sum(mm,'e'))}</b></div></div>
+  <div class="card"><b>Последние операции</b>${D.tx.length?srt().slice(0,6).map(txRow).join(''):empty('Операций пока нет — нажмите ＋, чтобы добавить первую')}</div>`}
+ else if(tab=='ops'){const l=srt().filter(t=>fl=='all'||t.t==fl);
+  m.innerHTML=`<div class="chips" style="margin:0 0 12px">${[['all','Все'],['e','Расходы'],['i','Доходы']].map(([k,n])=>`<button class="chip ${fl==k?'on':''}" data-a="flt" data-id="${k}">${n}</button>`).join('')}</div>
+  <div class="card">${l.length?l.map(txRow).join(''):empty('Здесь появятся ваши операции')}</div><button class="btn alt" style="width:100%" data-a="csv">⬇️ Экспорт в CSV (Excel)</button>`}
+ else if(tab=='acc')m.innerHTML=`<div class="card">${D.acc.map(a=>`<div class="li" data-a="acc" data-id="${a.id}"><span>${a.i} ${esc(a.n)}</span><b class="${accBal(a)<0?'neg':'pos'}">${money(accBal(a))}</b></div>`).join('')||empty('Счетов нет')}</div><button class="btn" style="width:100%" data-a="addAcc">＋ Добавить счёт</button>`
+ else if(tab=='me')m.innerHTML=`<div class="card" style="text-align:center"><div class="av">${esc(me.login[0].toUpperCase())}</div><h2 style="margin:8px 0 2px">${esc(me.login)}</h2>
+  <div class="mu sm">${me.role=='admin'?'Администратор':'Пользователь'} · с ${fd(me.created)}</div>${me.role=='admin'?'':'<div class="mu sm" style="margin-top:8px">Админ-панель доступна первому аккаунту, созданному на этом устройстве.</div>'}</div>
+  <div class="card"><b>Сменить PIN</b><div class="row"><input id="op" type="password" inputmode="numeric" maxlength="4" placeholder="Старый PIN"><input id="np" type="password" inputmode="numeric" maxlength="4" placeholder="Новый PIN"></div>
+  <div id="pm" class="err"></div><button class="btn sm" data-a="pin">Сохранить PIN</button></div>
+  <button class="btn alt" style="width:100%;margin-bottom:8px" data-a="lock">🔒 Заблокировать</button><button class="btn bad" style="width:100%" data-a="out">Выйти из аккаунта</button>`;
+ else if(tab=='cat')m.innerHTML=`<div class="card">${D.cat.map(c=>`<div class="li" data-a="cat" data-id="${c.id}"><span>${c.i} ${esc(c.n)}</span><span class="badge">${c.t=='i'?'доход':'расход'}</span></div>`).join('')||empty('Категорий нет')}</div><button class="btn" style="width:100%" data-a="addCat">＋ Добавить категорию</button>`
+ else if(tab=='rep'){const mm=D.tx.filter(t=>t.d.startsWith(mon())&&t.t=='e'),by={};mm.forEach(t=>by[t.c]=(by[t.c]||0)+t.m);const r=Object.entries(by).sort((x,y)=>y[1]-x[1]),mx=r[0]?r[0][1]:1;
+  m.innerHTML=`<div class="card"><b>Расходы за месяц</b><div class="mu sm">Всего: ${money(sum(mm,'e'))}</div>${r.length?r.map(([c,v])=>{const k=D.cat.find(x=>x.id==c)||{i:'❔',n:'Без категории'};return `<div style="margin-top:12px"><div class="li" style="padding:0;border:0"><span>${k.i} ${esc(k.n)}</span><b>${money(v)}</b></div><div class="bar"><i style="width:${v/mx*100}%"></i></div></div>`}).join(''):empty('В этом месяце расходов нет')}</div>`}
+ else if(tab=='set')m.innerHTML=`<div class="card"><b>Тема оформления</b><p class="mu sm" style="margin-top:4px">«Авто» следует настройке телефона. Выбор запоминается.</p><div class="chips">${chips()}</div></div><div class="card"><b>О приложении</b><p class="mu sm" style="margin-top:4px">Учёт финансов · версия 1.0 · хранение: ${Store.MODE=='local'?'на этом устройстве':'онлайн'}</p></div>`;
+ else if(tab=='adm'&&me.role=='admin'){const a=await Store.all(),now=Date.now(),on=u=>now-u.lastSeen<20000;
+  m.innerHTML=`<div class="grid"><div class="card"><div class="mu sm">Всего</div><b>${a.length}</b></div><div class="card"><div class="mu sm">Онлайн</div><b class="pos">${a.filter(on).length}</b></div>
+  <div class="card"><div class="mu sm">Заблокировано</div><b class="neg">${a.filter(u=>u.blocked).length}</b></div></div>
+  <div class="note">Режим: ${Store.MODE=='local'?'локальный — виден только список пользователей этого устройства. Для онлайн-управления нужен сервер.':'онлайн'}</div>`+
+  a.map(u=>`<div class="card"><div class="row" style="margin:0"><i class="dot ${on(u)?'on':''}"></i><b>${esc(u.login)}</b><span class="badge">${u.role=='admin'?'админ':'пользователь'}</span>${u.blocked?'<span class="badge bad">заблокирован</span>':''}</div>
+  <div class="mu sm" style="margin-top:6px">Создан ${fd(u.created)} · вход ${fd(u.lastLogin)}</div>
+  ${u.id==me.id?'<div class="mu sm" style="margin-top:6px">Это вы</div>':`<div class="row"><button class="btn sm" data-a="block" data-id="${u.id}">${u.blocked?'Разблокировать':'Заблокировать'}</button>
+  <button class="btn sm alt" data-a="role" data-id="${u.id}">${u.role=='admin'?'Снять админа':'Сделать админом'}</button><button class="btn sm bad" data-a="del" data-id="${u.id}">Удалить</button></div>`}</div>`).join('')}}
+async function adm(fn,delId){const a=await Store.all(),c=a.find(x=>x.id==me.id);if(!c||c.role!='admin')return;
+ let r=a;if(delId)r=a.filter(x=>x.id!=delId||x.id==me.id);else a.forEach(u=>{if(u.id!=me.id)fn(u)});await Store.save(r);if(delId)localStorage.removeItem('ft_data_'+delId);render()}
+const act={
+ block:id=>adm(u=>{if(u.id==id)u.blocked=!u.blocked}),
+ role:id=>adm(u=>{if(u.id==id)u.role=u.role=='admin'?'user':'admin'}),
+ del:id=>confirm('Удалить пользователя?')&&adm(null,id),
+ lock(){me=null;lockScreen()},
+ addTx:()=>txForm(),tx:id=>txForm(id),addAcc:()=>accForm(),acc:id=>accForm(id),addCat:()=>catForm(),cat:id=>catForm(id),csv:exportCsv,flt:id=>{fl=id;render()},fclose:closeMd,
+ fsave(){const e=FS.ok();if(e)$('#fe').textContent=e;else{save();closeMd();render()}},fdel(){if(confirm('Удалить?')){FS.del();save();closeMd();render()}},setTheme(id){theme=id;localStorage.setItem('ft_theme',id);paint();me&&openApp()},out(){logout()},
+ async pin(){const o=$('#op').value,n=$('#np').value,pm=$('#pm');
+  if(!/^\d{4}$/.test(n)){pm.textContent='Новый PIN — ровно 4 цифры';return}
+  const a=await Store.all(),u=a.find(x=>x.id==me.id);
+  if(await hash(o,u.pins,u.al||'p')!=u.pinh){pm.textContent='Старый PIN неверный';return}
+  u.pins=rnd();u.pinh=await hash(n,u.pins,u.al||'p');await Store.save(a);pm.style.color='var(--ok)';pm.textContent='PIN изменён ✓';$('#op').value=$('#np').value=''}};
+const closeMenu=()=>$$('#menu,#ov').forEach(x=>x.classList.remove('open'));
+$('#mb').onclick=()=>$$('#menu,#ov').forEach(x=>x.classList.toggle('open'));$('#ov').onclick=closeMenu;$('#md').onclick=e=>{if(e.target.id=='md')closeMd()};$('#sh').onchange=e=>{if(e.target.id=='f_t'&&$('#f_c'))$('#f_c').innerHTML=catOpts(e.target.value)};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-a]'),t=e.target.closest('[data-t]');
+ if(a){closeMenu();act[a.dataset.a]&&act[a.dataset.a](a.dataset.id)}else if(t){tab=t.dataset.t;closeMenu();render()}});
+/* «онлайн»-статус и мгновенное применение блокировки админом */
+setInterval(async()=>{if(!me)return;const a=await Store.all(),u=a.find(x=>x.id==me.id);
+ if(!u||u.blocked){me=null;return logout(u?'Аккаунт заблокирован администратором':'Аккаунт удалён')}
+ u.lastSeen=Date.now();me=u;await Store.save(a);if(tab=='adm')render()},5000);
+window.addEventListener('storage',()=>{if(me&&tab=='adm')render()});
+(async()=>{paint();
+ if(!window.crypto||!crypto.getRandomValues){show('auth');return err('Это устройство не поддерживается')}
+ const a=await Store.all();sid()&&a.some(u=>u.id==sid())?lockScreen():show('auth')})();
+</script></body></html>
